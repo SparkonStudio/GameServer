@@ -43,13 +43,16 @@ jobs:
           dotnet-version: |
             7.0.x
             9.0.x
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
       - name: Test the module
         run: dotnet test "CloudCodeModule/BackpackAdventuresModuleTests~/BackpackAdventuresModule.Tests.csproj"
       - name: Install the UGS CLI
-        run: npm install -g ugs@2.1.0
+        # Not with npm: its installer asks the GitHub API without a login, which the shared runners' rate limit refuses.
+        run: |
+          mkdir -p "$RUNNER_TEMP/ugs"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/ugs/ugs" https://github.com/Unity-Technologies/unity-gaming-services-cli/releases/download/v2.1.0/ugs-linux-x64
+          echo "91894e7e150c7013a97a94980b8705fc7817b8ad0d8ee822eb153d87b3f0574b  $RUNNER_TEMP/ugs/ugs" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/ugs/ugs"
+          echo "$RUNNER_TEMP/ugs" >> "$GITHUB_PATH"
       - name: Deploy
         env:
           UGS_CLI_SERVICE_KEY_ID: ${{ secrets.UGS_DEPLOY_KEY_ID }}
