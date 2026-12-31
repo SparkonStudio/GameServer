@@ -62,7 +62,8 @@ def main():
         if MODULE not in done.stdout: sys.exit(f"The UGS CLI did not take {MODULE}: nothing was deployed.")
         if args.dry_run: return
 
-    token = call(f"{API}/auth/v1/token-exchange?projectId={args.project}&environmentId={environments[args.env]}", basic, {"scopes": []})["accessToken"]
+    # One scope by name: with none named a token takes all of them, and Unity refuses more than 200.
+    token = call(f"{API}/auth/v1/token-exchange?projectId={args.project}&environmentId={environments[args.env]}", basic, {"scopes": ["cloud_code.modules.get"]})["accessToken"]
     answer = call(f"https://cloud-code.services.api.unity.com/v1/projects/{args.project}/modules/{MODULE}/HealthCheck", "Bearer " + token, {"params": {}})
     if "Cloud Code module online" not in json.dumps(answer): sys.exit(f"{MODULE} does not answer as expected: {json.dumps(answer)[:400]}")
     print(f"{MODULE} is online in '{args.env}'.")
