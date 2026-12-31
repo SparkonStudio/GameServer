@@ -1,0 +1,67 @@
+# Puts GameServerModule (SharedModule) on one environment of a game's Unity project. By hand only.
+#
+# Secrets: UGS_DEPLOY_KEY_ID and UGS_DEPLOY_SECRET_KEY, the studio's deploy service account. It needs the project roles
+# "Cloud Code Editor" and "Unity Environments Viewer" on each game below. Not the UNITY_PROJECT_* secrets: those are
+# BackpackAdventures' and deploy.yml uses them.
+#
+# A new game: give the service account the roles on its project, then add the game to `options` and to the case below.
+
+name: Deploy shared module
+
+on:
+  workflow_dispatch:
+    inputs:
+      game:
+        description: "Game"
+        type: choice
+        options: ['CartRougelike']
+      environment:
+        description: "Unity environment. Do testing first"
+        type: choice
+        default: 'testing'
+        options: ['testing', 'production']
+      dry-run:
+        description: "Only show what would be deployed"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-shared-${{ inputs.game }}-${{ inputs.environment }}
+
+jobs:
+  deploy:
+    name: ${{ inputs.game }} / ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            7.0.x
+            9.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test the module
+        run: dotnet test "CloudCodeModule/BackpackAdventuresModuleTests~/BackpackAdventuresModule.Tests.csproj"
+      - name: Install the UGS CLI
+        run: npm install -g ugs@2.1.0
+      - name: Deploy
+        env:
+          UGS_CLI_SERVICE_KEY_ID: ${{ secrets.UGS_DEPLOY_KEY_ID }}
+          UGS_CLI_SERVICE_SECRET_KEY: ${{ secrets.UGS_DEPLOY_SECRET_KEY }}
+          GAME: ${{ inputs.game }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          DRY_RUN: ${{ inputs.dry-run }}
+        run: |
+          case "$GAME" in
+            CartRougelike) project=c4165a27-d400-4492-8c2d-852ee0570eb7 ;;
+            *) echo "::error::No Unity project for $GAME"; exit 1 ;;
+          esac
+          args=(--project "$project" --env "$ENVIRONMENT")
+          [ "$DRY_RUN" = true ] && args+=(--dry-run)
+          python3 SharedModule/deploy.py "${args[@]}"
