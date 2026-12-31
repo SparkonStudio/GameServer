@@ -51,11 +51,16 @@ def main():
     if args.env not in environments: sys.exit(f"No environment '{args.env}' in this project, only: {', '.join(environments)}")
 
     if not args.check_only:
-        # Only this file: a folder would bring other modules along. Never --reconcile, which deletes what is not deployed here.
-        command = ["ugs", "deploy", str(HERE / f"{MODULE}.ccmr"), "-p", args.project, "-e", args.env]
+        # The folder, not the .ccmr: UGS CLI 2.1.0 skips a .ccmr given by itself and still ends with success.
+        # Never --reconcile, which deletes what is not deployed here.
+        command = ["ugs", "deploy", str(HERE), "-p", args.project, "-e", args.env, "-s", "cloud-code-modules", "--json"]
         if args.dry_run: command.append("--dry-run")
-        done = subprocess.run(command, env={**os.environ, "UGS_CLI_SERVICE_KEY_ID": key_id, "UGS_CLI_SERVICE_SECRET_KEY": secret})
-        if done.returncode or args.dry_run: sys.exit(done.returncode)
+        done = subprocess.run(command, env={**os.environ, "UGS_CLI_SERVICE_KEY_ID": key_id, "UGS_CLI_SERVICE_SECRET_KEY": secret},
+                              stdout=subprocess.PIPE, text=True)
+        print(done.stdout)
+        if done.returncode: sys.exit(done.returncode)
+        if MODULE not in done.stdout: sys.exit(f"The UGS CLI did not take {MODULE}: nothing was deployed.")
+        if args.dry_run: return
 
     token = call(f"{API}/auth/v1/token-exchange?projectId={args.project}&environmentId={environments[args.env]}", basic, {"scopes": []})["accessToken"]
     answer = call(f"https://cloud-code.services.api.unity.com/v1/projects/{args.project}/modules/{MODULE}/HealthCheck", "Bearer " + token, {"params": {}})
