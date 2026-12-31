@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- The module every game but BackpackAdventures uses: the same code under a name of no game.
+         BackpackAdventures is live with the name BackpackAdventuresModule, which its players' apps call. -->
+    <PropertyGroup>
+        <TargetFramework>net7.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Configurations>Debug;Release</Configurations>
+        <AssemblyName>GameServerModule</AssemblyName>
+        <CheckEolTargetFramework>false</CheckEolTargetFramework>
+        <Source>../../CloudCodeModule/BackpackAdventuresModule~</Source>
+    </PropertyGroup>
+
+    <!-- Left out: PlayerEcho (a test) and GiftMail (players writing to each other; no game shows it). -->
+    <ItemGroup>
+        <Compile Include="$(Source)/**/*.cs" LinkBase="Source"
+                 Exclude="$(Source)/bin/**;$(Source)/obj/**;$(Source)/PlayerEchoModule.cs;$(Source)/Mailbox/GiftMailModule.cs" />
+    </ItemGroup>
+
+    <!-- The versions of BackpackAdventuresModule.csproj -->
+    <ItemGroup>
+        <PackageReference Include="Com.Unity.Services.CloudCode.Apis" Version="0.0.21" />
+        <PackageReference Include="Com.Unity.Services.CloudCode.Core" Version="0.0.4" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="7.0.1" />
+    </ItemGroup>
+
+    <PropertyGroup>
+        <PublishReadyToRunComposite>true</PublishReadyToRunComposite>
+    </PropertyGroup>
+
+</Project>
